@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   metrics.
 - ANCOM-BC no longer excludes samples whose values are all zeros at the selected rank. They are
   kept and receive the pseudocount like every other sample.
+- `onecodex login` now logs you in through your browser, so it works with single sign-on (SSO).
+  It saves a login token that lasts 7 days instead of an API key; run `onecodex login` again to
+  renew it. Use `--no-browser` to print the login URL instead of opening it. The `--api-key`
+  option and the `ONE_CODEX_API_KEY` environment variable are unchanged.
+- `~/.onecodex` is now created readable only by your user.
 
 ### Fixed
 
@@ -54,6 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   field, instead of an error about specifying multiple metadata fields.
 - ANCOM-BC global test results (`include_global_test=True`) are now accurate (fixed in
   scikit-bio 0.7.4).
+
+### Removed
+
+- `onecodex login` no longer asks for your email and password in the terminal.
 
 ## [v1.2.0] - 2026-09-30
 
