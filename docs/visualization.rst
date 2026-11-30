@@ -8,6 +8,8 @@ Visualization
    Visualization functions are implemented as part of ``SampleCollection``. For
    more information, see :doc:`sample_collection`.
 
+The examples below reuse the ``samples`` collection fetched in the first example.
+
 ``plot_bargraph``
 =================
 
@@ -18,7 +20,7 @@ Visualization
 
     ocx = onecodex.Api()
     project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=10)
+    samples = ocx.Samples.where(project=project, public=True, limit=20)
 
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_bargraph(return_chart=True)
@@ -31,12 +33,6 @@ Visualization
 
 .. altair-plot::
     :strict:
-
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=10)
 
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_distance(return_chart=True)
@@ -54,12 +50,6 @@ Visualization
 .. altair-plot::
     :strict:
 
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=10)
-
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_heatmap(return_chart=True)
 
@@ -70,12 +60,6 @@ Visualization
 
 .. altair-plot::
     :strict:
-
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=10)
 
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_mds(return_chart=True, color="country")
@@ -94,12 +78,6 @@ Alpha Diversity
 .. altair-plot::
     :strict:
 
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=20)
-
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_metadata(return_chart=True, haxis="country")
 
@@ -110,12 +88,6 @@ Alpha Diversity
 .. altair-plot::
     :strict:
 
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=20)
-
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_metadata(return_chart=True, haxis="Bacteroides", vaxis="Firmicutes")
 
@@ -124,12 +96,6 @@ Boxplot
 
 .. altair-plot::
     :strict:
-
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=20)
 
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_metadata(return_chart=True, vaxis="Bacteroides", haxis="country")
@@ -141,12 +107,6 @@ Boxplot
 
 .. altair-plot::
     :strict:
-
-    import onecodex
-
-    ocx = onecodex.Api()
-    project = ocx.Projects.get("d53ad03b010542e3")
-    samples = ocx.Samples.where(project=project, public=True, limit=10)
 
     # note: return_chart is not needed if using a Jupyter notebook
     samples.plot_pca(return_chart=True, color="country")
