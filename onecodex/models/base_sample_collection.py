@@ -30,6 +30,13 @@ if TYPE_CHECKING:
     from onecodex.models import Classifications, Jobs, Samples
 
 
+def _unique_jobs(classifications: list[Classifications]) -> list[Jobs]:
+    # Dedupe on the raw field instead of `obj.job`, which would fetch the job from the API once per
+    # classification; the ID is already in the unresolved ref.
+    by_job_id = {obj.__dict__["job"].id: obj for obj in classifications}
+    return [obj.job for obj in by_job_id.values()]
+
+
 @dataclass
 class MetadataFetchResults:
     # Transformed metadata
@@ -388,7 +395,7 @@ class BaseSampleCollection(
 
             classifications.append(classification)
 
-        unique_jobs = list({obj.job.id: obj.job for obj in classifications}.values())
+        unique_jobs = _unique_jobs(classifications)
 
         # warn if some of the classifications in this collection are not alike
         if len(unique_jobs) > 1:
@@ -555,7 +562,7 @@ class BaseSampleCollection(
         """Return True if this collection appears to be from WGS metagenomics analyses."""
 
         # warn if some of the classifications in this collection are not alike
-        job_names = set([obj.job.name for obj in self._classifications])
+        job_names = {j.name for j in _unique_jobs(self._classifications)}
 
         if len(job_names) > 1:
             warnings.warn(
