@@ -5,7 +5,7 @@ import time
 
 import filelock
 import requests
-from pydantic import BaseModel, ValidationError, field_serializer, field_validator, model_validator
+from pydantic import BaseModel, ValidationError, field_validator, model_validator
 
 # Trigger a warning if the token expires in less than the following
 TOKEN_RENEWAL_WINDOW = datetime.timedelta(hours=24)
@@ -16,9 +16,6 @@ MAX_POLL_INTERVAL_SECONDS = 60
 
 # Logging out shouldn't hang on an unreachable server
 LOGOUT_TIMEOUT_SECONDS = 5
-
-# Format of the timestamps in the credentials file
-DATE_FORMAT = "%Y-%m-%d %H:%M"
 
 
 class DeviceLoginError(Exception):
@@ -70,15 +67,15 @@ class OneCodexCredentials(BaseModel):
     api_key: str | None = None
     bearer_token: str | None = None
     expires_at: datetime.datetime | None = None
-    # Local time
     saved_at: datetime.datetime | None = None
     updated_at: datetime.datetime | None = None
 
-    @field_validator("expires_at")
+    @field_validator("expires_at", "saved_at", "updated_at")
     @classmethod
-    def assume_utc(cls, value: datetime.datetime | None) -> datetime.datetime | None:
+    def assume_local_time(cls, value: datetime.datetime | None) -> datetime.datetime | None:
+        # Older clients wrote timestamps in local time, without a timezone
         if value is not None and value.tzinfo is None:
-            return value.replace(tzinfo=datetime.timezone.utc)
+            return value.astimezone()
         return value
 
     @model_validator(mode="after")
@@ -86,14 +83,6 @@ class OneCodexCredentials(BaseModel):
         if self.bearer_token and self.expires_at is None:
             raise ValueError("expires_at is required with bearer token")
         return self
-
-    @field_serializer("expires_at")
-    def serialize_expires_at(self, value: datetime.datetime | None) -> str | None:
-        return None if value is None else value.isoformat(timespec="seconds")
-
-    @field_serializer("saved_at", "updated_at")
-    def serialize_timestamp(self, value: datetime.datetime | None) -> str | None:
-        return None if value is None else value.strftime(DATE_FORMAT)
 
     @property
     def time_left(self) -> datetime.timedelta | None:

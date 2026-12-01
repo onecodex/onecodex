@@ -88,7 +88,7 @@ def _read_creds(server: str, creds_file: str | None = None) -> OneCodexCredentia
         return None
 
     # check for updates if logged in more than one day ago
-    now = datetime.datetime.now()
+    now = datetime.datetime.now(datetime.timezone.utc)
     last_update = creds.updated_at or creds.saved_at or now
 
     if (now - last_update).days >= 1:
@@ -146,14 +146,12 @@ def _browser_login(server: str, open_browser: bool = True) -> OneCodexCredential
         click.echo(str(e), err=True)
         sys.exit(1)
 
-    expires_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-        seconds=token.expires_in
-    )
+    now = datetime.datetime.now(datetime.timezone.utc)
     return OneCodexCredentials(
         bearer_token=token.access_token,
-        expires_at=expires_at,
+        expires_at=now + datetime.timedelta(seconds=token.expires_in),
         email=token.email,
-        saved_at=datetime.datetime.now(),
+        saved_at=now,
     )
 
 
@@ -185,7 +183,9 @@ def _login(
     if api_key is not None:
         email = click.prompt("Please enter your One Codex email")
         new_creds = OneCodexCredentials(
-            api_key=api_key, email=email, saved_at=datetime.datetime.now()
+            api_key=api_key,
+            email=email,
+            saved_at=datetime.datetime.now(datetime.timezone.utc),
         )
     else:
         new_creds = _browser_login(server, open_browser=open_browser)

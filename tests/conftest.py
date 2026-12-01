@@ -738,7 +738,7 @@ def mocked_creds_path(monkeypatch, tmpdir):
 @pytest.fixture(scope="function")
 def mocked_creds_file(mocked_creds_path):
     with open(os.path.expanduser("~/.onecodex"), mode="w") as f:
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
         f.write(
             json.dumps(
@@ -757,16 +757,16 @@ def mocked_token_creds_file(mocked_creds_path):
     """Returns a function that writes ~/.onecodex with a login token expiring in `expires_in`."""
 
     def write(expires_in: datetime.timedelta) -> None:
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-        expires_at = datetime.datetime.now(datetime.timezone.utc) + expires_in
+        now = datetime.datetime.now(datetime.timezone.utc)
+        expires_at = now + expires_in
         with open(os.path.expanduser("~/.onecodex"), mode="w") as f:
             json.dump(
                 {
                     "email": "test@onecodex.com",
                     "bearer_token": "header.payload.signature",
-                    "expires_at": expires_at.isoformat(timespec="seconds"),
-                    "saved_at": now,
-                    "updated_at": now,
+                    "expires_at": expires_at.isoformat(),
+                    "saved_at": now.isoformat(),
+                    "updated_at": now.isoformat(),
                 },
                 f,
             )

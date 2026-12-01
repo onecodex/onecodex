@@ -918,8 +918,11 @@ def test_browser_login(runner, mocked_creds_path, browser_env):
     assert creds["bearer_token"] == DEVICE_TOKEN["access_token"]
     assert creds["email"] == DEVICE_TOKEN["email"]
     assert "api_key" not in creds
-    expires_at = datetime.datetime.fromisoformat(creds["expires_at"])
+    # `fromisoformat` doesn't accept the "Z" suffix before Python 3.11
+    expires_at = datetime.datetime.fromisoformat(creds["expires_at"].replace("Z", "+00:00"))
     time_left = expires_at - datetime.datetime.now(datetime.timezone.utc)
+    saved_at = datetime.datetime.fromisoformat(creds["saved_at"].replace("Z", "+00:00"))
+    assert saved_at.tzinfo is not None
     assert datetime.timedelta(days=6, hours=23) < time_left <= datetime.timedelta(days=7)
 
 

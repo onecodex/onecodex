@@ -142,15 +142,25 @@ def test_env_takes_priority_over_creds_file(
             {"bearer_token": "t", "expires_at": "2026-11-23T15:00:00+00:00"},
             datetime.datetime(2026, 11, 23, 15, tzinfo=datetime.timezone.utc),
         ),
-        # A timestamp without a timezone is UTC
+        # A timestamp without a timezone is local time
         (
             {"bearer_token": "t", "expires_at": "2026-11-23T15:00:00"},
-            datetime.datetime(2026, 11, 23, 15, tzinfo=datetime.timezone.utc),
+            datetime.datetime(2026, 11, 23, 15).astimezone(),
         ),
     ],
 )
 def test_credentials_expires_at(creds, expected):
     assert OneCodexCredentials(**creds).expires_at == expected
+
+
+def test_credentials_legacy_timestamps():
+    # Older clients wrote `saved_at` and `updated_at` as local time, without a timezone
+    creds = OneCodexCredentials.model_validate_json(
+        '{"api_key": "k", "saved_at": "2026-11-16 15:30", "updated_at": "2026-11-17 09:05"}'
+    )
+    assert creds.saved_at == datetime.datetime(2026, 11, 16, 15, 30).astimezone()
+    assert creds.updated_at == datetime.datetime(2026, 11, 17, 9, 5).astimezone()
+    assert creds.saved_at.tzinfo is not None
 
 
 def test_credentials_time_left():
@@ -168,7 +178,7 @@ def test_credentials_save_and_load(tmp_path):
         email="test@onecodex.com",
         bearer_token="t",
         expires_at=datetime.datetime(2026, 11, 23, 15, tzinfo=datetime.timezone.utc),
-        saved_at=datetime.datetime(2026, 11, 16, 15, 30),
+        saved_at=datetime.datetime(2026, 11, 16, 15, 30, tzinfo=datetime.timezone.utc),
     )
     creds.save(path)
 
@@ -177,8 +187,8 @@ def test_credentials_save_and_load(tmp_path):
         assert json.load(f) == {
             "email": "test@onecodex.com",
             "bearer_token": "t",
-            "expires_at": "2026-11-23T15:00:00+00:00",
-            "saved_at": "2026-11-16 15:30",
+            "expires_at": "2026-11-23T15:00:00Z",
+            "saved_at": "2026-11-16T15:30:00Z",
         }
     assert OneCodexCredentials.load(path) == creds
 
