@@ -738,7 +738,7 @@ def mocked_creds_path(monkeypatch, tmpdir):
 @pytest.fixture(scope="function")
 def mocked_creds_file(mocked_creds_path):
     with open(os.path.expanduser("~/.onecodex"), mode="w") as f:
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
         f.write(
             json.dumps(
@@ -750,6 +750,45 @@ def mocked_creds_file(mocked_creds_path):
                 }
             )
         )
+
+
+@pytest.fixture(scope="function")
+def mocked_token_creds_file(mocked_creds_path):
+    """Returns a function that writes ~/.onecodex with a login token expiring in `expires_in`."""
+
+    def write(expires_in: datetime.timedelta) -> None:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        expires_at = now + expires_in
+        with open(os.path.expanduser("~/.onecodex"), mode="w") as f:
+            json.dump(
+                {
+                    "email": "test@onecodex.com",
+                    "bearer_token": "header.payload.signature",
+                    "expires_at": expires_at.isoformat(),
+                    "saved_at": now.isoformat(),
+                    "updated_at": now.isoformat(),
+                },
+                f,
+            )
+
+    return write
+
+
+# Browser-based login (`onecodex login`) responses from the One Codex server
+DEVICE_AUTHORIZATION = {
+    "device_code": "secret-device-code",
+    "user_code": "WDJB-MJHT",
+    "verification_uri": "http://localhost:3000/cli/authorize",
+    "verification_uri_complete": "http://localhost:3000/cli/authorize?code=WDJB-MJHT",
+    "expires_in": 600,
+    "interval": 5,
+}
+DEVICE_TOKEN = {
+    "access_token": "header.payload.signature",
+    "token_type": "Bearer",
+    "expires_in": 7 * 24 * 60 * 60,
+    "email": "user@example.com",
+}
 
 
 # Upload mock helpers
