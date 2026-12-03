@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Adds Python 3.14 support.
 - ANCOM-BC now supports `group_by` variables with numeric-looking values (e.g. `"1"`, `"2"`). They
   are compared as categorical groups.
 
@@ -34,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `~/.onecodex` is now created readable only by your user.
 - `Api()` prefers the `ONE_CODEX_BEARER_TOKEN` and `ONE_CODEX_API_KEY` environment variables
   over the `~/.onecodex` credentials file, like the CLI does.
+- Upgrades Altair from 5.5.0 to 6.2.2, which uses Vega-Lite 6. The `reports` extra now requires
+  `vl-convert-python` 1.9.0 or later, which Altair 6.2.2 needs to render charts.
+- Upgrades WeasyPrint from 63.0 to 63.1.
 
 ### Fixed
 

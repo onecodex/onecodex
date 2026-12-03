@@ -120,7 +120,7 @@ def onecodex_theme():
 
 def onecodex_renderer(spec: dict, **metadata) -> dict:
     """Render spec as HTML and optionally SVG if vl-convert is installed."""
-    from altair.vegalite.v5.display import html_renderer, svg_renderer
+    from altair.vegalite.v6.display import html_renderer, svg_renderer
 
     bundle = html_renderer(spec, **metadata)
 

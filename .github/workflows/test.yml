@@ -11,7 +11,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]  # , windows-latest]
-        python-version: ['3.10', '3.11', '3.12', '3.13']
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v2
       - name: Install uv
@@ -36,7 +36,7 @@ jobs:
         with:
           version: "latest"
       - name: Set up Python
-        run: uv python install 3.13
+        run: uv python install 3.14
       - name: Install dependencies
         run: |
           uv sync --extra all --extra reports --dev
@@ -53,7 +53,7 @@ jobs:
         with:
           version: "latest"
       - name: Set up Python
-        run: uv python install 3.13
+        run: uv python install 3.14
       - name: Install dependencies
         run: uv sync --extra all --dev --extra reports
       - name: Run report tests
@@ -81,7 +81,7 @@ jobs:
         with:
           version: "latest"
       - name: Set up Python
-        run: uv python install 3.13
+        run: uv python install 3.14
       - name: Install dependencies
         run: uv sync
 
@@ -111,7 +111,7 @@ jobs:
         with:
           version: "latest"
       - name: Set up Python
-        run: uv python install 3.13
+        run: uv python install 3.14
       - name: Install dependencies
         run: |
           uv sync --extra all --dev
