@@ -22,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 requires-python = ">=3.10"
 dependencies = [
@@ -40,7 +41,7 @@ dependencies = [
 
 [project.optional-dependencies]
 all = [
-    "altair==5.5.0",
+    "altair==6.2.2",
     "numpy>=1.21.6,<3",
     "openpyxl",
     "pandas>=1.0.3,<4",
@@ -50,7 +51,7 @@ all = [
     "scipy>=1.11.0",
 ]
 reports = [
-    "altair==5.5.0",
+    "altair==6.2.2",
     "numpy>=1.21.6,<3",
     "openpyxl",
     "pandas>=1.0.3,<4",
@@ -63,8 +64,8 @@ reports = [
     # jupyter_contrib_nbextensions).
     "notebook==6.5.7",
     "nbconvert>=6.4.3",
-    "WeasyPrint==63.0",
-    "vl-convert-python>=1.6.0",
+    "WeasyPrint==63.1",
+    "vl-convert-python>=1.9.0",
 ]
 
 [project.urls]
