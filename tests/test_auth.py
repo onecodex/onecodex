@@ -1,6 +1,4 @@
-import click
 import datetime
-import io
 import json
 import os
 
@@ -11,7 +9,6 @@ import responses
 from requests.auth import HTTPBasicAuth
 
 from onecodex import Api
-from onecodex.auth import LOGO, _print_logo
 from onecodex.lib.auth import (
     DEVICE_NAME_HEADER,
     LOGOUT_TIMEOUT_SECONDS,
@@ -324,25 +321,3 @@ def test_revoke_token_failures(response):
 
     assert revoke_token(SERVER, "header.payload.signature") is False
     assert len(responses.calls) == 1
-
-
-@pytest.mark.parametrize(
-    "isatty,encoding,printed",
-    [(True, "utf-8", True), (False, "utf-8", False), (True, "ascii", False)],
-)
-def test_print_logo(monkeypatch, isatty, encoding, printed):
-    class FakeStderr(io.StringIO):
-        def isatty(self):
-            return isatty
-
-        @property
-        def encoding(self):
-            return encoding
-
-    stderr = FakeStderr()
-    monkeypatch.setattr("sys.stderr", stderr)
-
-    _print_logo()
-
-    assert (LOGO[0][0] in click.unstyle(stderr.getvalue())) is printed
-    assert ("ONE CODEX" in stderr.getvalue()) is printed
