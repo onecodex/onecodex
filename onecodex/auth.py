@@ -199,25 +199,29 @@ def _login(
     creds_file: str | None = None,
     api_key: str | None = None,
     open_browser: bool = True,
+    force: bool = False,
 ) -> str | None:
-    """Login main function. Returns the logged-in user's email."""
+    """Login main function.
+
+    Returns the logged-in user's email, or None if already logged in. With `force`, replaces any
+    existing credentials.
+    """
     server = _server_url(server)
     if creds_file is None:
         creds_file = _default_creds_file()
 
-    creds = _read_creds(server, creds_file)
+    creds = None if force else _read_creds(server, creds_file)
     if creds is not None:
         # A login token that has expired, or soon will, can be replaced without logging out.
         # Otherwise, the user needs to log out first
         time_left = creds.time_left
         if time_left is None or time_left > TOKEN_RENEWAL_WINDOW:
             click.echo(
-                "Credentials file already exists ({}). Logout first.".format(
-                    collapse_user(creds_file)
-                ),
+                f"Already logged in as {click.style(str(creds.email), bold=True)}. "
+                f"Run `onecodex logout` or remove `{collapse_user(creds_file)}`",
                 err=True,
             )
-            return creds.email
+            return None
 
     _print_logo()
 
