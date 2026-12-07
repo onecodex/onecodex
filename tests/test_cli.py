@@ -908,6 +908,7 @@ def test_browser_login(runner, mocked_creds_path, browser_env):
     assert "WDJB-MJHT" in result.output
     assert DEVICE_AUTHORIZATION["verification_uri_complete"] in result.output
     assert "Your ~/.onecodex credentials file was successfully created." in result.output
+    assert f"Logged in as {DEVICE_TOKEN['email']}." in result.output
     mock_open.assert_called_once_with(DEVICE_AUTHORIZATION["verification_uri_complete"])
 
     path = os.path.expanduser("~/.onecodex")
@@ -1012,6 +1013,7 @@ def test_api_key_login(runner, api_data, mocked_creds_path, email, success, code
     result = runner.invoke(Cli, ["--api-key", "0" * 32, "login"], input=email)
     assert result.exit_code == code
     assert os.path.exists(os.path.expanduser("~/.onecodex")) is success
+    assert (f"Logged in as {email}." in result.output) is success
 
 
 def test_creds_file_exists(runner, mocked_creds_file):
@@ -1020,6 +1022,7 @@ def test_creds_file_exists(runner, mocked_creds_file):
     result = runner.invoke(Cli, ["login"])
     assert result.exit_code == 0
     assert expected_message in result.output
+    assert "Logged in as" in result.output
 
 
 def test_silent_login(runner, mocked_creds_file, api_data):

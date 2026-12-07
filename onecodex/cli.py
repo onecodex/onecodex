@@ -972,7 +972,7 @@ def login(ctx, no_browser):
     """
     base_url = os.environ.get("ONE_CODEX_API_BASE", "https://app.onecodex.com")
     if not ctx.obj["API_KEY"]:
-        _login(base_url, open_browser=not no_browser)
+        email = _login(base_url, open_browser=not no_browser)
     else:
         email = _login(base_url, api_key=ctx.obj["API_KEY"])
         ocx = Api(api_key=ctx.obj["API_KEY"], telemetry=ctx.obj["TELEMETRY"])
@@ -985,6 +985,9 @@ def login(ctx, no_browser):
             click.echo("Your login credentials do not match the provided email!", err=True)
             _remove_creds()
             ctx.exit(1)
+
+    if email:
+        click.echo(f"Logged in as {click.style(email, bold=True)}.", err=True)
 
 
 @onecodex.command("logout")
