@@ -1,6 +1,7 @@
 import datetime
 import json
 import os
+import warnings
 
 import mock
 import pytest
@@ -16,6 +17,7 @@ from onecodex.lib.auth import (
     DeviceAuthorization,
     DeviceLoginError,
     InvalidCredentialsError,
+    LoginExpiredError,
     OneCodexCredentials,
     check_version,
     poll_device_token,
@@ -79,18 +81,28 @@ def test_token_auth_from_creds_file(api_data, mocked_token_creds_file):
     assert ocx._client.session.auth.token == "header.payload.signature"
 
 
-def test_expiring_token_from_creds_file_warns(api_data, mocked_token_creds_file):
-    mocked_token_creds_file(datetime.timedelta(hours=2))
-    with pytest.warns(UserWarning, match="expires soon"):
+def test_expiring_token_from_creds_file_does_not_warn(api_data, mocked_token_creds_file):
+    mocked_token_creds_file(datetime.timedelta(minutes=10))
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message=".*One Codex login.*")
         ocx = Api(base_url="http://localhost:3000")
     assert isinstance(ocx._client.session.auth, BearerTokenAuth)
 
 
-def test_expired_token_from_creds_file_is_ignored(api_data, mocked_token_creds_file):
+def test_expired_token_from_creds_file_raises(api_data, mocked_token_creds_file):
     mocked_token_creds_file(datetime.timedelta(minutes=-1))
-    with pytest.warns(UserWarning, match="has expired"):
-        ocx = Api(base_url="http://localhost:3000")
-    assert ocx._client.session.auth is None
+    with pytest.raises(LoginExpiredError, match="has expired"):
+        Api(base_url="http://localhost:3000")
+
+
+def test_env_auth_ignores_expired_token_in_creds_file(
+    api_data, mocked_token_creds_file, monkeypatch
+):
+    mocked_token_creds_file(datetime.timedelta(minutes=-1))
+    monkeypatch.setenv("ONE_CODEX_API_KEY", "envkey")
+    ocx = Api(base_url="http://localhost:3000")
+    assert isinstance(ocx._client.session.auth, HTTPBasicAuth)
+    assert ocx._client.session.auth.username == "envkey"
 
 
 def test_api_key_auth_from_creds_file(api_data, mocked_creds_file):

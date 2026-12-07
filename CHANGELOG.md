@@ -2,74 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
 
 - Adds Python 3.14 support.
-- ANCOM-BC now supports `group_by` variables with numeric-looking values (e.g. `"1"`, `"2"`). They
-  are compared as categorical groups.
-- `onecodex login --force` logs in even if you're already logged in, replacing the saved
-  credentials.
+- ANCOM-BC now supports `group_by` variables with numeric-looking values (e.g. `"1"`, `"2"`). They are compared as categorical groups.
+- `onecodex login --force` logs in even if you're already logged in, replacing the saved credentials.
 
 ### Changed
 
-- `onecodex upload` works out how all the files fit together into samples up front, shows the
-  plan, and asks once. Concatenation, interleaving and lane concatenation used to be three
-  prompts asked in sequence. Declining now uploads every file you named as its own sample.
-- `onecodex upload` picks up the rest of an ONT sequence from the same directory when you name
-  only part of it, matching what it already did for a paired end mate. Files found this way are
-  marked in the plan. `--no-prompt` still uploads only the files you named.
-- ANCOM-BC no longer uses multiplicative replacement for zeros in normalized metrics (e.g.
-  `abundance_w_children`). Instead, normalized metrics are converted to pseudo-counts by
-  multiplying by each sample's number of microbial reads, and a pseudocount of 1 is added to all
-  metrics.
-- ANCOM-BC no longer excludes samples whose values are all zeros at the selected rank. They are
-  kept and receive the pseudocount like every other sample.
-- `onecodex login` now logs you in through your browser, so it works with single sign-on (SSO).
-  It saves a login token that lasts 7 days instead of an API key; run `onecodex login` again to
-  renew it. Use `--no-browser` to print the login URL instead of opening it. The `--api-key`
-  option and the `ONE_CODEX_API_KEY` environment variable are unchanged.
-- `onecodex login` prints who you're logged in as, and shows the One Codex logo in interactive
-  terminals. If you're already logged in, it says as whom and how to log out.
+- `onecodex upload` works out how all the files fit together into samples up front, shows the plan, and asks once. Concatenation, interleaving and lane concatenation used to be three prompts asked in sequence. Declining now uploads every file you named as its own sample.
+- `onecodex upload` picks up the rest of an ONT sequence from the same directory when you name only part of it, matching what it already did for a paired end mate. Files found this way are marked in the plan. `--no-prompt` still uploads only the files you named.
+- ANCOM-BC no longer uses multiplicative replacement for zeros in normalized metrics (e.g. `abundance_w_children`). Instead, normalized metrics are converted to pseudo-counts by multiplying by each sample's number of microbial reads, and a pseudocount of 1 is added to all metrics.
+- ANCOM-BC no longer excludes samples whose values are all zeros at the selected rank. They are kept and receive the pseudocount like every other sample.
+- `onecodex login` now logs you in through your browser, so it works with single sign-on (SSO). It saves a login token that lasts 7 days instead of an API key; run `onecodex login` again to renew it. Use `--no-browser` to print the login URL instead of opening it. The `--api-key` option and the `ONE_CODEX_API_KEY` environment variable are unchanged.
+- `onecodex login` prints who you're logged in as, and shows the One Codex logo in interactive terminals. If you're already logged in, it says as whom and how to log out.
 - `onecodex logout` now also revokes your login token on the One Codex server.
 - `~/.onecodex` is now created readable only by your user.
-- `Api()` prefers the `ONE_CODEX_BEARER_TOKEN` and `ONE_CODEX_API_KEY` environment variables
-  over the `~/.onecodex` credentials file, like the CLI does.
-- Upgrades Altair from 5.5.0 to 6.2.2, which uses Vega-Lite 6. The `reports` extra now requires
-  `vl-convert-python` 1.9.0 or later, which Altair 6.2.2 needs to render charts.
+- `Api()` prefers the `ONE_CODEX_BEARER_TOKEN` and `ONE_CODEX_API_KEY` environment variables over the `~/.onecodex` credentials file, like the CLI does.
+- `Api()` raises `LoginExpiredError` if the login token in `~/.onecodex` has expired, instead of continuing without authentication. CLI commands warn when the login token expires within an hour.
+- Upgrades Altair from 5.5.0 to 6.2.2, which uses Vega-Lite 6. The `reports` extra now requires `vl-convert-python` 1.9.0 or later, which Altair 6.2.2 needs to render charts.
 - Upgrades WeasyPrint from 63.0 to 63.1.
 
 ### Fixed
 
-- `onecodex upload` no longer groups files by filename alone, so samples that share a filename
-  in different directories stay separate. Previously ONT files refused to concatenate, and
-  multi-lane files from different directories could be concatenated into one sample.
-- `onecodex upload` no longer treats a file as a sample split across several files when its
-  name carries no chunk number, and no longer mistakes ONT chunks for paired end reads or
-  paired end reads for ONT chunks.
-- `onecodex upload` no longer offers, or uploads, the same read pair twice when a file with an
-  unrelated ordinal is passed alongside it.
-- `onecodex upload` rejects empty files before uploading anything, instead of failing partway
-  through and leaving the rest of the batch uploaded.
-- `onecodex upload` no longer reads a directory that happens to be named like a sequence file,
-  which raised an `IsADirectoryError`.
-- `onecodex upload` no longer renames a file it did not concatenate. A lone `t1_0.fq` was
-  uploaded as `t1.fq`, but only when another multi-file sample was in the same batch.
-- Upgraded scikit-bio from 0.7.1.post1 to 0.7.4. The ANCOM-BC `Log2(FC)` results column and plot
-  axis are now named `Ln(FC)`, as the values have always been natural log-fold changes, not log2.
-- ANCOM-BC no longer reports spurious increases for taxa that are mostly zero in a group when using
-  a normalized metric. Multiplicative replacement replaced zeros with `1 / N**2`, where `N` is the
-  number of taxa, which could exceed observed values at coarse ranks such as phylum and flip the
-  sign of the log-fold change.
+- `onecodex upload` no longer groups files by filename alone, so samples that share a filename in different directories stay separate. Previously ONT files refused to concatenate, and multi-lane files from different directories could be concatenated into one sample.
+- `onecodex upload` no longer treats a file as a sample split across several files when its name carries no chunk number, and no longer mistakes ONT chunks for paired end reads or paired end reads for ONT chunks.
+- `onecodex upload` no longer offers, or uploads, the same read pair twice when a file with an unrelated ordinal is passed alongside it.
+- `onecodex upload` rejects empty files before uploading anything, instead of failing partway through and leaving the rest of the batch uploaded.
+- `onecodex upload` no longer reads a directory that happens to be named like a sequence file, which raised an `IsADirectoryError`.
+- `onecodex upload` no longer renames a file it did not concatenate. A lone `t1_0.fq` was uploaded as `t1.fq`, but only when another multi-file sample was in the same batch.
+- Upgraded scikit-bio from 0.7.1.post1 to 0.7.4. The ANCOM-BC `Log2(FC)` results column and plot axis are now named `Ln(FC)`, as the values have always been natural log-fold changes, not log2.
+- ANCOM-BC no longer reports spurious increases for taxa that are mostly zero in a group when using a normalized metric. Multiplicative replacement replaced zeros with `1 / N**2`, where `N` is the number of taxa, which could exceed observed values at coarse ranks such as phylum and flip the sign of the log-fold change.
 - ANCOM-BC now excludes taxa that are absent from every sample in the test.
-- Statistical tests now raise a clear error when `group_by` or `paired_by` is a numeric metadata
-  field, instead of an error about specifying multiple metadata fields.
-- ANCOM-BC global test results (`include_global_test=True`) are now accurate (fixed in
-  scikit-bio 0.7.4).
+- Statistical tests now raise a clear error when `group_by` or `paired_by` is a numeric metadata field, instead of an error about specifying multiple metadata fields.
+- ANCOM-BC global test results (`include_global_test=True`) are now accurate (fixed in scikit-bio 0.7.4).
 
 ### Removed
 
@@ -80,84 +50,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added support for pandas 3. pandas 2 remains supported.
-- Added filtered readcount metrics (`filtered_readcount`,
-  `filtered_readcount_w_children`, and their normalized variants), which are
-  computed after [artifact
-  filtering](https://docs.onecodex.com/en/articles/3761205-one-codex-database)
-  and are consistent across samples with and without abundance estimates.
+- Added filtered readcount metrics (`filtered_readcount`, `filtered_readcount_w_children`, and their normalized variants), which are computed after [artifact filtering](https://docs.onecodex.com/en/articles/3761205-one-codex-database) and are consistent across samples with and without abundance estimates.
 - Added `Jobs.publish()` for publishing draft Workflows.
-- Added `onecodex analyses files` and `onecodex analyses download` CLI commands for listing
-  and downloading an analysis's output files.
+- Added `onecodex analyses files` and `onecodex analyses download` CLI commands for listing and downloading an analysis's output files.
 - Added `onecodex jobs publish` CLI command.
 - Added `description` argument to `Jobs.run()`.
 - Added `--description` option to `onecodex jobs run` CLI command.
 - Added `--gzip-output` and `--gzip-output-compresslevel` to `onecodex scripts subset_reads`.
-- Added a `nextflow_version` argument to `Jobs.create()` and `Jobs.update()`, and a
-  `--nextflow-version` option to the `onecodex jobs create` and `onecodex jobs update` CLI
-  commands. Defaults to the latest supported Nextflow version. `Jobs.details()` reports the
-  version a workflow runs.
-- Added a `metric` argument to `FunctionalProfiles.table()` which filters results to a single
-  metric (e.g., `cpm`, `rpk`, etc.). To preserve backwards compatibility, this argument
-  defaults to `"all"` which returns all metrics available for an annotation.
-- Added `Analyses.cancel()` and `onecodex analyses cancel` CLI command for canceling an
-  in-progress Custom Workflow run.
-- Added `tax_ids` argument to `Samples.where()` for filtering samples by taxa. Only samples
-  containing *all* the listed taxa are returned.
+- Added a `nextflow_version` argument to `Jobs.create()` and `Jobs.update()`, and a `--nextflow-version` option to the `onecodex jobs create` and `onecodex jobs update` CLI commands. Defaults to the latest supported Nextflow version. `Jobs.details()` reports the version a workflow runs.
+- Added a `metric` argument to `FunctionalProfiles.table()` which filters results to a single metric (e.g., `cpm`, `rpk`, etc.). To preserve backwards compatibility, this argument defaults to `"all"` which returns all metrics available for an annotation.
+- Added `Analyses.cancel()` and `onecodex analyses cancel` CLI command for canceling an in-progress Custom Workflow run.
+- Added `tax_ids` argument to `Samples.where()` for filtering samples by taxa. Only samples containing *all* the listed taxa are returned.
 
 ### Changed
 
-- Nextflow Workflows no longer accept an image URI. Use `nextflow_version`
-  (`--nextflow-version`) instead. `image_uri` (`--image-uri`) is still required for shell script
-  Workflows.
-- Renamed the `Metric.is_filtered_readcount_metric` property to
-  `Metric.is_abundance_sensitive` to better describe what it flags.
-- In `plot_metadata(width="container", ...)`, boxplot width is now dynamically adjusted based on the
-  number of boxes
+- Nextflow Workflows no longer accept an image URI. Use `nextflow_version` (`--nextflow-version`) instead. `image_uri` (`--image-uri`) is still required for shell script Workflows.
+- Renamed the `Metric.is_filtered_readcount_metric` property to `Metric.is_abundance_sensitive` to better describe what it flags.
+- In `plot_metadata(width="container", ...)`, boxplot width is now dynamically adjusted based on the number of boxes
 - Improved speed of `onecodex scripts subset_reads` by around 20%.
-- `FunctionalProfiles.table()` and `filtered_table()` raise a `OneCodexException` when
-  results are unavailable, instead of returning an empty DataFrame. They also raise when a
-  metric is not valid for the requested annotation.
-- Column dtypes on `FunctionalProfiles.table()` and `filtered_table()` are now fixed:
-  text columns use the nullable `string` dtype, `taxa_stratified` uses `boolean`,
-  and `value` is always `float64` (it could previously come back as `int64`).
-  Missing values are `pd.NA` and empty results now have these same dtypes.
-- `FunctionalProfiles.table()` now returns a fresh, ordered zero-based index. It previously returned a
-  filtered slice of the full results table, which kept original indices.
-- `ocx.Assemblies` and `ocx.Genomes` now use the more performant, cursor-based pagination method
-  (like `ocx.Samples` and `ocx.Metadata`).
-- `plot_heatmap()` legend title now defaults to the metric's display name (e.g.,
-  "Readcount With Children") instead of its field name.
-- `to_functional_df(taxa_stratified=True)` columns are now a MultiIndex of
-  `(feature_id, taxon_id)`, matching the layout of `to_classification_df()`.
+- `FunctionalProfiles.table()` and `filtered_table()` raise a `OneCodexException` when results are unavailable, instead of returning an empty DataFrame. They also raise when a metric is not valid for the requested annotation.
+- Column dtypes on `FunctionalProfiles.table()` and `filtered_table()` are now fixed: text columns use the nullable `string` dtype, `taxa_stratified` uses `boolean`, and `value` is always `float64` (it could previously come back as `int64`). Missing values are `pd.NA` and empty results now have these same dtypes.
+- `FunctionalProfiles.table()` now returns a fresh, ordered zero-based index. It previously returned a filtered slice of the full results table, which kept original indices.
+- `ocx.Assemblies` and `ocx.Genomes` now use the more performant, cursor-based pagination method (like `ocx.Samples` and `ocx.Metadata`).
+- `plot_heatmap()` legend title now defaults to the metric's display name (e.g., "Readcount With Children") instead of its field name.
+- `to_functional_df(taxa_stratified=True)` columns are now a MultiIndex of `(feature_id, taxon_id)`, matching the layout of `to_classification_df()`.
 
 ### Removed
 
-- Removed the `unfiltered_readcount` metrics (`Metric.UnfilteredReadcount`,
-  `Metric.NormalizedUnfilteredReadcount`, etc.) in favor of the new
-  `filtered_readcount` metrics. Note the semantics differ: unfiltered
-  readcounts were computed *before* artifact filtering, whereas filtered
-  readcounts are computed *after*.
+- Removed the `unfiltered_readcount` metrics (`Metric.UnfilteredReadcount`, `Metric.NormalizedUnfilteredReadcount`, etc.) in favor of the new `filtered_readcount` metrics. Note the semantics differ: unfiltered readcounts were computed *before* artifact filtering, whereas filtered readcounts are computed *after*.
 
 ### Fixed
 
-- `plot_functional_heatmap()` no longer raises a `MergeError` when the sample
-  collection contains more than one sample without functional profile results.
-  Samples lacking functional results are now dropped from the plot (they were
-  never plotted anyway).
+- `plot_functional_heatmap()` no longer raises a `MergeError` when the sample collection contains more than one sample without functional profile results. Samples lacking functional results are now dropped from the plot (they were never plotted anyway).
 - Plots no longer raise a `ValueError` when a metadata field name contains a colon character (`:`).
 - Passing non-existing `group_by` to `plot_bargraph` should not throw an error.
 - `Sample.{status,visiblity}` query type corrected to `EnumStrFilter`
-- `$icontains` and `$contains` removed from `EnumStrFilter` -- substring matching behavior requires
-  that the substring be a valid enum member which behaved unintuitively.
-- `onecodex analyses <subcommand> --help` (e.g. `onecodex analyses logs --help`) no longer
-  requires being logged in.
-- `SampleCollection.plot_distance` no longer incorrectly warns about
-  non-comparable metrics when plotting with comparable metrics.
+- `$icontains` and `$contains` removed from `EnumStrFilter` -- substring matching behavior requires that the substring be a valid enum member which behaved unintuitively.
+- `onecodex analyses <subcommand> --help` (e.g. `onecodex analyses logs --help`) no longer requires being logged in.
+- `SampleCollection.plot_distance` no longer incorrectly warns about non-comparable metrics when plotting with comparable metrics.
 - `Samples.where()` no longer raises an `AttributeError` when combining sample and metadata filters.
-- `to_functional_df(taxa_stratified=True)` now gives each contributing taxon its own column.
-  Previously only one taxon's value was kept per feature.
-- `Analyses.download_file()` no longer decompresses files served with `Content-Encoding: gzip`,
-  which previously resulted in `.gz` files containing uncompressed data.
+- `to_functional_df(taxa_stratified=True)` now gives each contributing taxon its own column. Previously only one taxon's value was kept per feature.
+- `Analyses.download_file()` no longer decompresses files served with `Content-Encoding: gzip`, which previously resulted in `.gz` files containing uncompressed data.
 
 ## [v1.1.0] - 2026-06-18
 
@@ -167,57 +100,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `onecodex.models.Workflows` (a type of `onecodex.models.Analyses`) for [Custom Workflows](https://docs.onecodex.com/en/collections/9673389-your-authored-workflows-on-one-codex)
 - Added `Jobs.run()` for running analyses including Workflows
 - `onecodex.models.Assets` for querying and creating Workflow assets
-- `Analyses.await_completion()` blocks until an analysis reaches a terminal
-  state using adaptive polling.
-- `onecodex analyses await <analysis_id>` CLI command, with `--timeout`,
-  `--initial-interval`, and `--max-interval` options. Also available as
-  `onecodex await <analysis_id>` for backward compatibility.
-- `Analyses.logs()` fetches the job run logs for an analysis, with an optional
-  `tail` parameter to limit the output to the last N lines.
-- `onecodex analyses logs <analysis_id>` CLI command, with `--tail` to limit
-  the number of log lines returned (defaults to 1000). Only available for
-  custom workflow runs.
-- `Jobs.create()` and `Jobs.update()` for creating and updating custom jobs
-  from the Python client. `assets=[...]` accepts `Assets` instances directly;
-  `dependencies=[{"job": parent_job, "output_dir": "..."}]` accepts `Jobs`
-  instances directly.
+- `Analyses.await_completion()` blocks until an analysis reaches a terminal state using adaptive polling.
+- `onecodex analyses await <analysis_id>` CLI command, with `--timeout`, `--initial-interval`, and `--max-interval` options. Also available as `onecodex await <analysis_id>` for backward compatibility.
+- `Analyses.logs()` fetches the job run logs for an analysis, with an optional `tail` parameter to limit the output to the last N lines.
+- `onecodex analyses logs <analysis_id>` CLI command, with `--tail` to limit the number of log lines returned (defaults to 1000). Only available for custom workflow runs.
+- `Jobs.create()` and `Jobs.update()` for creating and updating custom jobs from the Python client. `assets=[...]` accepts `Assets` instances directly; `dependencies=[{"job": parent_job, "output_dir": "..."}]` accepts `Jobs` instances directly.
 - `onecodex jobs create` and `onecodex jobs update <job_id>` CLI commands.
-- `onecodex download samples` accepts `-s/--sample` (repeatable) to download
-  specific samples by ID. Mutually exclusive with `--project` and `--tags`.
-- `onecodex jobs run` accepts `--args-json` to pass runtime arguments as a JSON
-  object, preserving non-string types (integers, floats, booleans, arrays,
-  objects). `-a/--arg` only supports string values; use `--args-json` when a job
-  argument expects another type. Mutually exclusive with `-a/--arg`.
+- `onecodex download samples` accepts `-s/--sample` (repeatable) to download specific samples by ID. Mutually exclusive with `--project` and `--tags`.
+- `onecodex jobs run` accepts `--args-json` to pass runtime arguments as a JSON object, preserving non-string types (integers, floats, booleans, arrays, objects). `-a/--arg` only supports string values; use `--args-json` when a job argument expects another type. Mutually exclusive with `-a/--arg`.
 - `ocx.Jobs.get("...").details()` for retrieving CPU/memory/script/etc for Custom Workflows.
 
 ### Changed
 
-- `ApiRef` now accepts any object with a `field_uri` attribute (e.g. resource
-  model instances), in addition to the existing `$ref`/`$uri` dict shapes. This
-  lets users pass fetched resources directly into create/update calls.
-- `OneCodexBase.create()` now validates kwargs against the schema declared in
-  `_allowed_methods["create"]` (when one is set), mirroring how `update()`
-  already worked. Surfaces server error messages instead of failing on
-  response parsing.
+- `ApiRef` now accepts any object with a `field_uri` attribute (e.g. resource model instances), in addition to the existing `$ref`/`$uri` dict shapes. This lets users pass fetched resources directly into create/update calls.
+- `OneCodexBase.create()` now validates kwargs against the schema declared in `_allowed_methods["create"]` (when one is set), mirroring how `update()` already worked. Surfaces server error messages instead of failing on response parsing.
 
 ### Fixed
 
-- `plot_pcoa` no longer flips axis orientation between runs; PCoA eigenvector
-  signs are now pinned so the entry with the largest absolute value on each
-  axis is positive.
-- CLI commands that take One Codex IDs (`onecodex samples`, `analyses`,
-  `classifications`, `panels`, `workflows`, `documents download`,
-  `jobs run`/`update`, `upload --sample-id`, `download samples --sample`) now
-  validate the format up front and fail with a helpful error instead of an
-  opaque 404.
+- `plot_pcoa` no longer flips axis orientation between runs; PCoA eigenvector signs are now pinned so the entry with the largest absolute value on each axis is positive.
+- CLI commands that take One Codex IDs (`onecodex samples`, `analyses`, `classifications`, `panels`, `workflows`, `documents download`, `jobs run`/`update`, `upload --sample-id`, `download samples --sample`) now validate the format up front and fail with a helpful error instead of an opaque 404.
 
 ## [v1.0.2] - 2026-05-06
 
 ### Added
 
 - Unfiltered readcount metrics added to classification results (#621)
-- Creating a results dataframe from a `SampleCollection` with samples with and
-  without abundance estimates now raises a warning
+- Creating a results dataframe from a `SampleCollection` with samples with and without abundance estimates now raises a warning
 - A new model `onecodex.models.Analysis.Mlsts` for Multi-Locus Sequence Type (MLST) analyses
 
 ### Fixed
@@ -231,8 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Samples without abundances were filtered out of heatmaps and stats functions
-  when using non-abundance metrics
+- Samples without abundances were filtered out of heatmaps and stats functions when using non-abundance metrics
 
 ## [v1.0.0] - 2026-02-09
 
@@ -300,8 +207,7 @@ collection.to_df()
 
 ### Added
 
-- Adds `onecodex interleave` command for generating interleaved fastq files
-  from a pair of R1+R2 files
+- Adds `onecodex interleave` command for generating interleaved fastq files from a pair of R1+R2 files
 
 ## [v0.19.3] - 2026-01-09
 
@@ -359,15 +265,12 @@ collection.to_df()
 ### Added
 
 - Adds `ocx.FunctionalProfiles` to fetch [functional analyses](https://docs.onecodex.com/en/articles/6293070-functional-analysis) results
-- Adds `SampleCollection.to_classification_df()` and
-  `SampleCollection.to_functional_df()` methods to return classification or
-  functional results as DataFrames
+- Adds `SampleCollection.to_classification_df()` and `SampleCollection.to_functional_df()` methods to return classification or functional results as DataFrames
 - Adds option to omit taxonomic labels from plot mappings
 
 ### Changed
 
-- Ensures singleton FASTQ filenames follow the same format as chunked uploads
-  (Oxford Nanopore)
+- Ensures singleton FASTQ filenames follow the same format as chunked uploads (Oxford Nanopore)
 
 ### Fixed
 

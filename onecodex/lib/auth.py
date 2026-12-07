@@ -2,6 +2,7 @@ import datetime
 import os
 import socket
 import time
+from typing import Callable
 
 import filelock
 import requests
@@ -24,6 +25,10 @@ class DeviceLoginError(Exception):
 
 class InvalidCredentialsError(Exception):
     """The credentials file is not valid JSON, or its contents are not valid credentials."""
+
+
+class LoginExpiredError(Exception):
+    """The login token in the credentials file has expired."""
 
 
 class BearerTokenAuth(requests.auth.AuthBase):
@@ -115,6 +120,34 @@ class OneCodexCredentials(BaseModel):
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as fp:
                 fp.write(self.model_dump_json(exclude_none=True))
+
+
+def resolve_auth(
+    read_creds: Callable[[], OneCodexCredentials | None],
+) -> tuple[str | None, str | None]:
+    """Return `(bearer_token, api_key)` from the environment, falling back to the credentials file.
+
+    The credentials file is read with `read_creds` only if the environment has no auth.
+
+    Raises LoginExpiredError if the credentials file holds an expired login token.
+    """
+    bearer_token = os.environ.get("ONE_CODEX_BEARER_TOKEN")
+    api_key = os.environ.get("ONE_CODEX_API_KEY")
+    if bearer_token or api_key:
+        return bearer_token, api_key
+
+    creds = read_creds()
+    if creds is None:
+        return None, None
+
+    if creds.bearer_token:
+        if creds.time_left <= datetime.timedelta(0):
+            raise LoginExpiredError(
+                "Your One Codex login has expired. Run `onecodex login` to log in again."
+            )
+        return creds.bearer_token, None
+
+    return None, creds.api_key
 
 
 def _device_name() -> str:

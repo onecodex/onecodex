@@ -16,9 +16,11 @@ from onecodex.lib.auth import (
     TOKEN_RENEWAL_WINDOW,
     DeviceLoginError,
     InvalidCredentialsError,
+    LoginExpiredError,
     OneCodexCredentials,
     check_version,
     poll_device_token,
+    resolve_auth,
     revoke_token,
     start_device_login,
 )
@@ -319,39 +321,35 @@ def login_required_with_args(experimental_api=False):
             api_kwargs = {"telemetry": ctx.obj["TELEMETRY"], "load_extensions": False}
 
             api_key_prior_login = ctx.obj.get("API_KEY")
-            bearer_token_env = os.environ.get("ONE_CODEX_BEARER_TOKEN")
-            api_key_env = os.environ.get("ONE_CODEX_API_KEY")
-            creds = _read_creds(base_url) or OneCodexCredentials()
+            creds = _read_creds(base_url)
 
             if api_key_prior_login is not None:
                 api_kwargs["api_key"] = api_key_prior_login
-            elif bearer_token_env is not None:
-                api_kwargs["bearer_token"] = bearer_token_env
-            elif api_key_env is not None:
-                api_kwargs["api_key"] = api_key_env
-            elif creds.bearer_token:
-                time_left = creds.time_left
-                if time_left <= datetime.timedelta(0):
+            else:
+                try:
+                    bearer_token, api_key = resolve_auth(lambda: creds)
+                except LoginExpiredError as e:
+                    click.echo(str(e), err=True)
+                    ctx.exit(1)
+
+                if not bearer_token and not api_key:
                     click.echo(
-                        "Your One Codex login has expired. Please run `onecodex login` again.",
+                        "The command you specified requires authentication. Please login first.\n",
                         err=True,
                     )
                     ctx.exit(1)
-                elif time_left < TOKEN_RENEWAL_WINDOW:
-                    click.echo(
-                        "Your One Codex login expires in {}. Run `onecodex login` to renew "
-                        "it.".format(_format_time_left(time_left)),
-                        err=True,
-                    )
-                api_kwargs["bearer_token"] = creds.bearer_token
-            elif creds.api_key:
-                api_kwargs["api_key"] = creds.api_key
-            else:
-                click.echo(
-                    "The command you specified requires authentication. Please login first.\n",
-                    err=True,
-                )
-                ctx.exit(1)
+
+                if creds is not None and bearer_token and bearer_token == creds.bearer_token:
+                    time_left = creds.time_left
+                    if time_left < TOKEN_RENEWAL_WINDOW:
+                        click.echo(
+                            "Your One Codex login expires in {}. Run `onecodex login` to renew "
+                            "it.".format(_format_time_left(time_left)),
+                            err=True,
+                        )
+
+                api_kwargs["bearer_token"] = bearer_token
+                api_kwargs["api_key"] = api_key
 
             if experimental_api:
                 api_kwargs["experimental"] = True

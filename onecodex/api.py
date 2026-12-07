@@ -1,5 +1,4 @@
 from __future__ import print_function
-import datetime
 import json
 import logging
 import os
@@ -10,10 +9,10 @@ from requests.auth import HTTPBasicAuth
 import warnings
 
 from onecodex.lib.auth import (
-    TOKEN_RENEWAL_WINDOW,
     BearerTokenAuth,
     InvalidCredentialsError,
     OneCodexCredentials,
+    resolve_auth,
 )
 from onecodex.utils import collapse_user, init_sentry, get_requests_session
 from onecodex.version import __version__
@@ -150,26 +149,7 @@ class Api(object):
         # TODO: Consider only doing this if an add'l env var like
         #       'ONE_CODEX_AUTO_LOGIN' or similar is set.
         if api_key is None and bearer_token is None:
-            bearer_token = os.environ.get("ONE_CODEX_BEARER_TOKEN")
-            api_key = os.environ.get("ONE_CODEX_API_KEY")
-
-            # The credentials file is used only without auth in the environment
-            creds = None if bearer_token or api_key else _read_creds_file()
-            if creds is not None:
-                # Try bearer token from creds file first, fall back to api key.
-                time_left = creds.time_left
-                if time_left is None:
-                    api_key = creds.api_key
-                elif time_left <= datetime.timedelta(0):
-                    warnings.warn(
-                        "Your One Codex login has expired. Run `onecodex login` to log in again."
-                    )
-                else:
-                    if time_left < TOKEN_RENEWAL_WINDOW:
-                        warnings.warn(
-                            "Your One Codex login expires soon. Run `onecodex login` to renew it."
-                        )
-                    bearer_token = creds.bearer_token
+            bearer_token, api_key = resolve_auth(_read_creds_file)
 
         auth = None
         if bearer_token:  # prefer bearer token where available
