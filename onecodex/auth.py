@@ -13,6 +13,7 @@ import requests
 
 from onecodex.api import Api
 from onecodex.lib.auth import (
+    TOKEN_EXPIRY_WARNING_WINDOW,
     TOKEN_RENEWAL_WINDOW,
     DeviceLoginError,
     InvalidCredentialsError,
@@ -341,7 +342,7 @@ def login_required_with_args(experimental_api=False):
 
                 if creds is not None and bearer_token and bearer_token == creds.bearer_token:
                     time_left = creds.time_left
-                    if time_left < TOKEN_RENEWAL_WINDOW:
+                    if time_left < TOKEN_EXPIRY_WARNING_WINDOW:
                         click.echo(
                             "Your One Codex login expires in {}. Run `onecodex login` to renew "
                             "it.".format(_format_time_left(time_left)),

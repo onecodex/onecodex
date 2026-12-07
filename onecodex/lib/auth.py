@@ -8,8 +8,11 @@ import filelock
 import requests
 from pydantic import BaseModel, ValidationError, field_validator, model_validator
 
-# Trigger a warning if the token expires in less than the following
+# `onecodex login` replaces a token that expires in less than the following
 TOKEN_RENEWAL_WINDOW = datetime.timedelta(hours=24)
+
+# CLI commands warn if the token expires in less than the following
+TOKEN_EXPIRY_WARNING_WINDOW = datetime.timedelta(hours=1)
 
 DEVICE_NAME_HEADER = "X-OneCodex-Device-Name"
 

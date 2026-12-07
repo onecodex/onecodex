@@ -988,12 +988,21 @@ def test_token_login_is_used(runner, api_data, mocked_token_creds_file):
 
 
 def test_expiring_token_warns(runner, api_data, mocked_token_creds_file):
-    mocked_token_creds_file(datetime.timedelta(hours=2, minutes=30))
+    mocked_token_creds_file(datetime.timedelta(minutes=30, seconds=30))
 
     result = runner.invoke(Cli, ["samples"])
 
     assert result.exit_code == 0
-    assert "Your One Codex login expires in 2 hours" in result.output
+    assert "Your One Codex login expires in 30 minutes" in result.output
+
+
+def test_fresh_token_does_not_warn(runner, api_data, mocked_token_creds_file):
+    mocked_token_creds_file(datetime.timedelta(hours=12))
+
+    result = runner.invoke(Cli, ["samples"])
+
+    assert result.exit_code == 0
+    assert "expires in" not in result.output
 
 
 def test_expired_token_requires_login(runner, mocked_token_creds_file):
