@@ -908,6 +908,7 @@ def test_browser_login(runner, mocked_creds_path, browser_env):
     assert "WDJB-MJHT" in result.output
     assert DEVICE_AUTHORIZATION["verification_uri_complete"] in result.output
     assert "Your ~/.onecodex credentials file was successfully created." in result.output
+    assert f"Logged in as {DEVICE_TOKEN['email']}." in result.output
     mock_open.assert_called_once_with(DEVICE_AUTHORIZATION["verification_uri_complete"])
 
     path = os.path.expanduser("~/.onecodex")
@@ -971,7 +972,7 @@ def test_login_renews_expiring_token(
         result = runner.invoke(Cli, ["login"])
 
     assert result.exit_code == 0
-    assert ("Credentials file already exists" in result.output) is not replaced
+    assert ("Already logged in as" in result.output) is not replaced
     with open(os.path.expanduser("~/.onecodex")) as f:
         assert (json.load(f)["email"] == DEVICE_TOKEN["email"]) is replaced
 
@@ -1012,14 +1013,27 @@ def test_api_key_login(runner, api_data, mocked_creds_path, email, success, code
     result = runner.invoke(Cli, ["--api-key", "0" * 32, "login"], input=email)
     assert result.exit_code == code
     assert os.path.exists(os.path.expanduser("~/.onecodex")) is success
+    assert (f"Logged in as {email}." in result.output) is success
 
 
 def test_creds_file_exists(runner, mocked_creds_file):
-    expected_message = "Credentials file already exists"
-
     result = runner.invoke(Cli, ["login"])
     assert result.exit_code == 0
-    assert expected_message in result.output
+    assert (
+        "Already logged in as test@onecodex.com. Run `onecodex logout` or remove" in result.output
+    )
+
+
+def test_login_force(runner, mocked_creds_file, browser_env):
+    start_device_login, poll_device_token, open_browser = _mock_browser_login()
+    with start_device_login, poll_device_token, open_browser:
+        result = runner.invoke(Cli, ["login", "--force"])
+
+    assert result.exit_code == 0
+    assert "Already logged in" not in result.output
+    assert f"Logged in as {DEVICE_TOKEN['email']}." in result.output
+    with open(os.path.expanduser("~/.onecodex")) as f:
+        assert json.load(f)["email"] == DEVICE_TOKEN["email"]
 
 
 def test_silent_login(runner, mocked_creds_file, api_data):

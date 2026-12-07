@@ -963,18 +963,24 @@ def upload(
     is_flag=True,
     help="Print the login URL instead of opening it in a browser.",
 )
+@click.option(
+    "--force",
+    is_flag=True,
+    help="Log in even if already logged in, replacing the saved credentials.",
+)
 @click.pass_context
 @telemetry
-def login(ctx, no_browser):
+def login(ctx, no_browser, force):
     """Log in through your browser.
 
     Token is saved in ~/.onecodex. With --api-key, save that API key instead.
     """
     base_url = os.environ.get("ONE_CODEX_API_BASE", "https://app.onecodex.com")
-    if not ctx.obj["API_KEY"]:
-        _login(base_url, open_browser=not no_browser)
-    else:
-        email = _login(base_url, api_key=ctx.obj["API_KEY"])
+    email = _login(base_url, api_key=ctx.obj["API_KEY"], open_browser=not no_browser, force=force)
+    if email is None:
+        return
+
+    if ctx.obj["API_KEY"]:
         ocx = Api(api_key=ctx.obj["API_KEY"], telemetry=ctx.obj["TELEMETRY"])
 
         # TODO: This should be protected or built in as a first class resource
@@ -985,6 +991,8 @@ def login(ctx, no_browser):
             click.echo("Your login credentials do not match the provided email!", err=True)
             _remove_creds()
             ctx.exit(1)
+
+    click.echo(f"Logged in as {click.style(email, bold=True)}.", err=True)
 
 
 @onecodex.command("logout")

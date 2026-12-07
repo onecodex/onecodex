@@ -3,6 +3,7 @@ import click
 import datetime
 import errno
 from functools import wraps
+from itertools import groupby
 import logging
 import os
 import sys
@@ -28,6 +29,20 @@ from onecodex.version import __version__
 log = logging.getLogger("onecodex")
 API_KEY_LEN = 32
 
+# The One Codex mark in braille, with the stroke each cell belongs to. ╱ is drawn in front of ╲.
+LOGO = (
+    ("⣷⣤⡀⠀⠀⠀⠀⠀⠀⢀⣤⣾", "╲╲╲      ╱╱╱"),
+    ("⣿⡟⠿⣷⣤⡀⢀⣤⣾⠿⢻⣿", "╲╲╲╲╲╲╱╱╱╱╱╱"),
+    ("⠻⣷⣦⣈⠙⠇⠿⠋⣁⣴⣾⠟", "╲╲╲╲╲╲╱╱╱╱╱╱"),
+    ("⠀⠀⠙⠻⠗⣠⣴⣾⠟⠋⠀⠀", "  ╲╲╲╱╱╱╱╱  "),
+    ("⠀⠀⣠⣴⡿⠟⠋⢴⣦⣄⠀⠀", "  ╱╱╱╱╱╲╲╲  "),
+    ("⣴⡿⠟⢉⣠⣶⢰⣄⡉⠻⢿⣦", "╱╱╱╱╱╱╲╲╲╲╲╲"),
+    ("⣿⣧⣶⡿⠛⠁⠈⠛⢿⣶⣼⣿", "╱╱╱╱╱╱╲╲╲╲╲╲"),
+    ("⡿⠛⠁⠀⠀⠀⠀⠀⠀⠈⠛⢿", "╱╱╱      ╲╲╲"),
+)
+# xterm-256 teals
+LOGO_COLORS = {"╲": 30, "╱": 79}
+
 
 def _default_creds_file() -> str:
     return os.path.expanduser("~/.onecodex")
@@ -44,6 +59,30 @@ def _format_time_left(time_left: datetime.timedelta) -> str:
         return "{} hour{}".format(hours, "" if hours == 1 else "s")
     minutes = max(int(time_left.total_seconds() // 60), 1)
     return "{} minute{}".format(minutes, "" if minutes == 1 else "s")
+
+
+def _print_logo() -> None:
+    if not sys.stderr.isatty():
+        return
+    try:
+        "".join(row for row, _ in LOGO).encode(sys.stderr.encoding or "ascii")
+    except UnicodeEncodeError:
+        return
+
+    beside = {
+        3: click.style("ONE CODEX", bold=True),
+        4: click.style(f"v{__version__}", dim=True),
+    }
+    lines = []
+    for i, (row, strokes) in enumerate(LOGO):
+        line = "  "
+        for stroke, cells in groupby(zip(row, strokes), key=lambda cell: cell[1]):
+            chars = "".join(char for char, _ in cells)
+            line += click.style(chars, fg=LOGO_COLORS[stroke]) if stroke != " " else chars
+        if i in beside:
+            line += "   " + beside[i]
+        lines.append(line)
+    click.echo("\n" + "\n".join(lines) + "\n", err=True)
 
 
 def _store_creds(creds_file: str, creds: OneCodexCredentials) -> None:
@@ -160,25 +199,31 @@ def _login(
     creds_file: str | None = None,
     api_key: str | None = None,
     open_browser: bool = True,
+    force: bool = False,
 ) -> str | None:
-    """Login main function. Returns the logged-in user's email."""
+    """Login main function.
+
+    Returns the logged-in user's email, or None if already logged in. With `force`, replaces any
+    existing credentials.
+    """
     server = _server_url(server)
     if creds_file is None:
         creds_file = _default_creds_file()
 
-    creds = _read_creds(server, creds_file)
+    creds = None if force else _read_creds(server, creds_file)
     if creds is not None:
         # A login token that has expired, or soon will, can be replaced without logging out.
         # Otherwise, the user needs to log out first
         time_left = creds.time_left
         if time_left is None or time_left > TOKEN_RENEWAL_WINDOW:
             click.echo(
-                "Credentials file already exists ({}). Logout first.".format(
-                    collapse_user(creds_file)
-                ),
+                f"Already logged in as {click.style(str(creds.email), bold=True)}. "
+                f"Run `onecodex logout` or remove `{collapse_user(creds_file)}`",
                 err=True,
             )
-            return creds.email
+            return None
+
+    _print_logo()
 
     if api_key is not None:
         email = click.prompt("Please enter your One Codex email")

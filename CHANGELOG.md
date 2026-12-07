@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adds Python 3.14 support.
 - ANCOM-BC now supports `group_by` variables with numeric-looking values (e.g. `"1"`, `"2"`). They
   are compared as categorical groups.
+- `onecodex login --force` logs in even if you're already logged in, replacing the saved
+  credentials.
 
 ### Changed
 
@@ -31,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It saves a login token that lasts 7 days instead of an API key; run `onecodex login` again to
   renew it. Use `--no-browser` to print the login URL instead of opening it. The `--api-key`
   option and the `ONE_CODEX_API_KEY` environment variable are unchanged.
+- `onecodex login` prints who you're logged in as, and shows the One Codex logo in interactive
+  terminals. If you're already logged in, it says as whom and how to log out.
 - `onecodex logout` now also revokes your login token on the One Codex server.
 - `~/.onecodex` is now created readable only by your user.
 - `Api()` prefers the `ONE_CODEX_BEARER_TOKEN` and `ONE_CODEX_API_KEY` environment variables
