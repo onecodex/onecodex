@@ -74,6 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - `onecodex login` no longer asks for your email and password in the terminal.
+- Removes the deprecated `Jobs.job_type` property, which was always `None`. Use
+  `Jobs.details().job_type` instead.
 
 ## [v1.2.0] - 2026-09-30
 
