@@ -3,6 +3,7 @@ from functools import partial
 import mock
 import pytest
 
+import click
 from click import BadParameter
 
 from onecodex.api import Api
@@ -14,6 +15,7 @@ from onecodex.utils import (
     is_categorical_metadata,
     is_continuous,
     init_sentry,
+    telemetry,
 )
 
 
@@ -144,3 +146,27 @@ def test_init_sentry(
         assert mocked_sentry_init.call_count == call_count
         if call_count:
             assert dsn_contains in mocked_sentry_init.call_args.kwargs["dsn"]
+
+
+@pytest.mark.parametrize(
+    "exc,captured",
+    [
+        (click.ClickException("not found"), False),
+        (click.UsageError("bad usage"), False),
+        (click.BadParameter("bad parameter"), False),
+        (click.exceptions.Exit(1), False),
+        (click.Abort(), False),
+        (RuntimeError("unexpected"), True),
+    ],
+)
+def test_telemetry_ignores_click_exceptions(exc, captured):
+    @telemetry
+    def fn():
+        raise exc
+
+    with mock.patch("sentry_sdk.capture_exception") as mocked_capture:
+        with pytest.raises(type(exc)) as exc_info:
+            fn()
+
+    assert exc_info.value is exc
+    assert mocked_capture.call_count == int(captured)
