@@ -353,6 +353,9 @@ def telemetry(fn):
     def telemetry_wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
+        except (click.ClickException, click.exceptions.Exit, click.Abort):
+            # Expected user-facing errors
+            raise
         except Exception as e:
             sentry_sdk.capture_exception(e)
             with sentry_sdk.configure_scope() as scope:
